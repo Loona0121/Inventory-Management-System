@@ -1,10 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace InventorySystem
 {
-    // ================= MODELS =================
+    // MODELS
 
     class Category
     {
@@ -76,7 +77,7 @@ namespace InventorySystem
         }
     }
 
-    // ================= MAIN PROGRAM =================
+    // MAIN PROGRAM
 
     class Program
     {
@@ -121,12 +122,12 @@ namespace InventorySystem
                     case 11: LowStock(); break;
                     case 12: TotalValue(); break;
                     case 0: return;
-                    default: Console.WriteLine("❌ Invalid choice."); break;
+                    default: Console.WriteLine("Invalid choice."); break;
                 }
             }
         }
 
-        // ================= VALIDATION HELPERS =================
+        // Validates integer input
 
         static int GetValidInt(string message)
         {
@@ -141,6 +142,7 @@ namespace InventorySystem
             }
         }
 
+        // Validates decimal input
         static double GetValidDouble(string message)
         {
             double value;
@@ -154,6 +156,7 @@ namespace InventorySystem
             }
         }
 
+        // Validates string input
         static string GetValidString(string message)
         {
             string input;
@@ -162,14 +165,21 @@ namespace InventorySystem
                 Console.Write(message);
                 input = Console.ReadLine();
 
-                if (!string.IsNullOrWhiteSpace(input))
-                    return input;
+                if (string.IsNullOrWhiteSpace(input))
+                {
+                    Console.WriteLine("[ERROR] Input cannot be empty.");
+                    continue;
+                }
 
-                Console.WriteLine("Input cannot be empty.");
+                if (Regex.IsMatch(input, @"^\d+$")){
+                    Console.WriteLine("[ERROR] Input cannot be numbers.");
+                    continue;
+                }
+                return input;
             }
         }
 
-        // ================= FEATURES =================
+        // FEATURES
 
         static void AddCategory()
         {
@@ -183,6 +193,12 @@ namespace InventorySystem
 
             categories.Add(new Category(categories.Count + 1, name));
             Console.WriteLine("Category added!");
+
+            if (categories.Count == 0)
+            {
+                Console.WriteLine("[ERROR] No categories available.");
+                return;
+            }
         }
 
         static void AddSupplier()
@@ -293,12 +309,22 @@ namespace InventorySystem
 
             if (product == null)
             {
-                Console.WriteLine("❌ Product not found.");
+                Console.WriteLine(" [ERROR] Product not found.");
                 return;
             }
 
-            product.Name = GetValidString("New Name: ");
-            product.Price = GetValidDouble("New Price: ");
+            string newName = GetValidString("New Name: ");
+            
+            if(products.Any(p => p.Name.ToLower() == newName.ToLower() && p.Id != id))
+            {
+                Console.WriteLine("[ERROR] Product name already exists.");
+                return;
+            }
+
+            double newPrice = GetValidDouble("New Price: ");
+
+            product.Name = newName;
+            product.Price = newPrice;
 
             Console.WriteLine("Product updated!");
         }
@@ -329,7 +355,18 @@ namespace InventorySystem
                 return;
             }
 
-            int qty = GetValidInt("Quantity to add: ");
+            int qty;
+            while (true)
+            {
+                qty = GetValidInt("Quantity to add: ");
+
+                if (qty == 0)
+                {
+                    Console.WriteLine("[ERROR] Quantity must be greater than 0.");
+                    continue;
+                }
+                break;
+            }
 
             product.Stock += qty;
             transactions.Add(new TransactionRecord(product.Name, "Restock", qty));
@@ -348,7 +385,17 @@ namespace InventorySystem
                 return;
             }
 
-            int qty = GetValidInt("Quantity to deduct: ");
+            int qty;
+            while (true)
+            {
+                qty = GetValidInt("Quantity to deduct: ");
+                if (qty == 0)
+                {
+                    Console.WriteLine("[ERROR] Quantity must be greater than 0.");
+                    continue;
+                }
+                break;
+            }
 
             if (qty > product.Stock)
             {
@@ -398,7 +445,7 @@ namespace InventorySystem
             Console.WriteLine($"Total Inventory Value: {total}");
         }
 
-        // ================= HELPERS =================
+        // HELPERS
 
         static void ViewCategories()
         {
